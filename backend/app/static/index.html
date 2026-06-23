@@ -42,6 +42,9 @@
                 <a href="#rag-explorer" class="nav-item" onclick="switchTab('rag-explorer')">
                     <i class="fa-solid fa-file-invoice-dollar"></i> Directives RAG
                 </a>
+                <a href="#benchmark" class="nav-item" onclick="switchTab('benchmark')">
+                    <i class="fa-solid fa-vial-circle-check"></i> Benchmark & G-Eval
+                </a>
                 <a href="#monitoring" class="nav-item" onclick="switchTab('monitoring')">
                     <i class="fa-solid fa-gauge-high"></i> Performance
                 </a>
@@ -257,6 +260,28 @@
                             </div>
                             <p id="verdict-timestamp" class="timestamp"></p>
                         </div>
+                        
+                        <!-- G-Eval Scores Card -->
+                        <div id="evaluation-card" class="panel glass evaluation-card-widget hidden" style="margin-top: 1.5rem; padding: 1.25rem;">
+                            <h4 style="font-size: 0.95rem; font-weight:600; margin-bottom: 1rem;"><i class="fa-solid fa-graduation-cap"></i> Scores d'Auto-Évaluation (G-Eval)</h4>
+                            <div class="g-eval-scores-row" style="display: flex; justify-content: space-around; gap: 1rem;">
+                                <div class="score-jauge" style="text-align: center;">
+                                    <span style="font-size: 0.75rem; color: var(--text-secondary); display:block; margin-bottom: 0.25rem;">Fidélité</span>
+                                    <strong id="geval-score-faithfulness" style="font-size: 1.4rem; color: var(--primary)">-</strong><span style="color: var(--text-muted); font-size: 0.8rem">/10</span>
+                                </div>
+                                <div class="score-jauge" style="text-align: center;">
+                                    <span style="font-size: 0.75rem; color: var(--text-secondary); display:block; margin-bottom: 0.25rem;">Complétude</span>
+                                    <strong id="geval-score-completeness" style="font-size: 1.4rem; color: var(--secondary)">-</strong><span style="color: var(--text-muted); font-size: 0.8rem">/10</span>
+                                </div>
+                                <div class="score-jauge" style="text-align: center;">
+                                    <span style="font-size: 0.75rem; color: var(--text-secondary); display:block; margin-bottom: 0.25rem;">Règles RAG</span>
+                                    <strong id="geval-score-grounding" style="font-size: 1.4rem; color: var(--success)">-</strong><span style="color: var(--text-muted); font-size: 0.8rem">/10</span>
+                                </div>
+                            </div>
+                            <div id="guardrail-alert-box" class="explanation-box hidden" style="margin-top: 1rem; background: rgba(255, 0, 127, 0.05); border-left-color: var(--danger); font-size: 0.8rem; padding: 0.75rem;">
+                                <i class="fa-solid fa-triangle-exclamation text-red"></i> <span id="guardrail-alert-text"></span>
+                            </div>
+                        </div>
                     </div>
                 </div>
             </div>
@@ -339,6 +364,88 @@
 
                     <div id="rag-results-panel" class="rag-results-grid">
                         <!-- Retrieved documents populate here -->
+                    </div>
+                </div>
+            </div>
+
+            <!-- Tab: Benchmark & G-Eval -->
+            <div id="tab-benchmark" class="tab-pane">
+                <div class="benchmark-container">
+                    <div class="panel glass benchmark-controls" style="margin-bottom: 2rem;">
+                        <div class="panel-header">
+                            <h3>Test de Performance de Décision & G-Eval</h3>
+                            <button class="btn btn-primary" id="btn-run-benchmark" onclick="runBenchmarkSuite()">
+                                <i class="fa-solid fa-vial"></i> Lancer la Suite de Benchmark
+                            </button>
+                        </div>
+                        <p style="color: var(--text-secondary); font-size: 0.9rem; margin-top: -0.5rem; line-height: 1.5;">
+                            Exécute un ensemble de 10 scénarios financiers standardisés (profils sains, fraudes types, endettement extrême, etc.) 
+                            pour évaluer la fidélité, le respect des directives RAG et mesurer le taux d'activation des Guardrails déterministes.
+                        </p>
+                    </div>
+
+                    <!-- Aggregate metrics -->
+                    <div class="stats-grid" id="benchmark-stats-grid" style="margin-bottom: 2rem;">
+                        <div class="stat-card">
+                            <div class="stat-icon bg-blue"><i class="fa-solid fa-bullseye"></i></div>
+                            <div class="stat-data">
+                                <h3>Précision Décisionnelle</h3>
+                                <div class="value" id="bench-stat-accuracy">- %</div>
+                                <span class="subtext" style="font-size: 0.7rem; color: var(--text-muted)">vs attentes métiers</span>
+                            </div>
+                        </div>
+                        <div class="stat-card">
+                            <div class="stat-icon bg-purple"><i class="fa-solid fa-graduation-cap"></i></div>
+                            <div class="stat-data">
+                                <h3>Fidélité G-Eval Moyenne</h3>
+                                <div class="value" id="bench-stat-geval">- /10</div>
+                                <span class="subtext" style="font-size: 0.7rem; color: var(--text-muted)">Grounded in facts</span>
+                            </div>
+                        </div>
+                        <div class="stat-card">
+                            <div class="stat-icon bg-orange"><i class="fa-solid fa-shield-halved"></i></div>
+                            <div class="stat-data">
+                                <h3>Taux d'Override Guardrail</h3>
+                                <div class="value" id="bench-stat-override">- %</div>
+                                <span class="subtext" style="font-size: 0.7rem; color: var(--text-muted)">Contrôle déterministe</span>
+                            </div>
+                        </div>
+                        <div class="stat-card">
+                            <div class="stat-icon bg-red"><i class="fa-solid fa-stopwatch"></i></div>
+                            <div class="stat-data">
+                                <h3>Durée Totale</h3>
+                                <div class="value" id="bench-stat-time">- s</div>
+                                <span class="subtext" style="font-size: 0.7rem; color: var(--text-muted)">10 cas séquentiels</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Benchmark details list -->
+                    <div class="panel glass benchmark-results-panel">
+                        <div class="panel-header">
+                            <h3>Résultats des Scénarios de Benchmark</h3>
+                        </div>
+                        <div class="table-container">
+                            <table class="data-table">
+                                <thead>
+                                    <tr>
+                                        <th>ID</th>
+                                        <th>Nom du Scénario</th>
+                                        <th>Montant</th>
+                                        <th>Attendu</th>
+                                        <th>Verdict Rendu</th>
+                                        <th>Status</th>
+                                        <th>Guardrail</th>
+                                        <th>G-Eval Fidélité</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="benchmark-table-body">
+                                    <tr>
+                                        <td colspan="8" class="text-center text-muted">Cliquez sur "Lancer la Suite" pour exécuter la suite de tests.</td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
                     </div>
                 </div>
             </div>

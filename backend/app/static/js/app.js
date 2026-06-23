@@ -49,6 +49,8 @@ function switchTab(tabId) {
         fetchMetrics();
     } else if (tabId === 'inspection') {
         populateAuditClientSelect();
+    } else if (tabId === 'benchmark') {
+        // Clear previous runs table placeholder if needed
     }
     
     // Update headers
@@ -403,6 +405,22 @@ async function triggerAgentAudit(event) {
         
         document.getElementById('verdict-timestamp').textContent = `Audité à : ${new Date(data.timestamp).toLocaleString('fr-FR')}`;
         verdictCard.classList.remove('hidden');
+
+        // Display G-Eval evaluation card
+        if (data.evaluation) {
+            document.getElementById('geval-score-faithfulness').textContent = data.evaluation.faithfulness.toFixed(1);
+            document.getElementById('geval-score-completeness').textContent = data.evaluation.completeness.toFixed(1);
+            document.getElementById('geval-score-grounding').textContent = data.evaluation.policy_grounding.toFixed(1);
+            
+            const alertBox = document.getElementById('guardrail-alert-box');
+            if (data.guardrail_override) {
+                document.getElementById('guardrail-alert-text').textContent = data.override_reason;
+                alertBox.classList.remove('hidden');
+            } else {
+                alertBox.classList.add('hidden');
+            }
+            document.getElementById('evaluation-card').classList.remove('hidden');
+        }
         
     } catch (e) {
         console.error("Audit triggered exception:", e);
@@ -637,4 +655,67 @@ function copySQLCode() {
     navigator.clipboard.writeText(code).then(() => {
         alert("Requête SQL copiée dans le presse-papier !");
     });
+}
+
+// Benchmark Suite Executor
+async function runBenchmarkSuite() {
+    const btn = document.getElementById('btn-run-benchmark');
+    const originalText = btn.innerHTML;
+    
+    btn.disabled = true;
+    btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Exécution du Benchmark...';
+    
+    const tbody = document.getElementById('benchmark-table-body');
+    tbody.innerHTML = `<tr><td colspan="8" class="text-center">Exécution de la suite de tests (10 scénarios financiers)...</td></tr>`;
+    
+    try {
+        const response = await fetch(`${API_BASE}/evaluation/benchmark`, {
+            method: 'POST'
+        });
+        const data = await response.json();
+        
+        // Update stats widgets
+        document.getElementById('bench-stat-accuracy').textContent = `${(data.accuracy * 100).toFixed(0)} %`;
+        document.getElementById('bench-stat-geval').textContent = `${data.avg_faithfulness.toFixed(1)} /10`;
+        document.getElementById('bench-stat-override').textContent = `${(data.override_rate * 100).toFixed(0)} %`;
+        document.getElementById('bench-stat-time').textContent = `${data.execution_time_sec.toFixed(2)} s`;
+        
+        // Update results table
+        tbody.innerHTML = '';
+        data.results.forEach(res => {
+            const tr = document.createElement('tr');
+            
+            const statusHtml = res.is_correct 
+                ? '<span class="trend positive"><i class="fa-solid fa-check"></i> OK</span>' 
+                : '<span class="trend negative"><i class="fa-solid fa-xmark"></i> Échec</span>';
+                
+            const overrideHtml = res.override 
+                ? `<span style="color: var(--danger)" title="${res.override_reason}"><i class="fa-solid fa-triangle-exclamation"></i> Oui</span>` 
+                : '<span style="color: var(--text-muted)">Non</span>';
+            
+            let verdictColor = '#00f5d4';
+            if (res.verdict === 'REJECTED') verdictColor = '#ff007f';
+            if (res.verdict === 'UNDER_REVIEW') verdictColor = '#ffb703';
+            if (res.verdict === 'APPROVED') verdictColor = '#00f5d4';
+            
+            tr.innerHTML = `
+                <td><strong>#${res.case_id}</strong></td>
+                <td>${res.scenario_name}</td>
+                <td>${res.amount.toLocaleString('fr-FR')} €</td>
+                <td><span style="font-weight: 500">${res.expected}</span></td>
+                <td><span style="color: ${verdictColor}; font-weight: 600">${res.verdict}</span></td>
+                <td>${statusHtml}</td>
+                <td>${overrideHtml}</td>
+                <td style="color: var(--primary); font-weight: 600" class="text-right">${res.scores.faithfulness.toFixed(1)} /10</td>
+            `;
+            tbody.appendChild(tr);
+        });
+        
+    } catch (e) {
+        console.error("Benchmark execution failed:", e);
+        tbody.innerHTML = `<tr><td colspan="8" class="text-center text-red">Erreur : ${e.message}</td></tr>`;
+    } finally {
+        btn.disabled = false;
+        btn.innerHTML = originalText;
+    }
 }

@@ -192,6 +192,19 @@ def search_policies(request: RAGSearchRequest):
             for r in results
         ]
 
+from backend.app.services.evaluation_engine import evaluation_engine
+
+@app.post("/api/v1/evaluation/benchmark", tags=["System Evaluation"])
+def run_benchmark(db: Session = Depends(get_db)):
+    """Runs the 10 pre-configured evaluation benchmark cases and returns accuracy and G-Eval metrics."""
+    with timer("system_benchmark_run"):
+        try:
+            results = evaluation_engine.execute_benchmark(db)
+            return results
+        except Exception as e:
+            logger.error(f"Error running benchmark: {e}")
+            raise HTTPException(status_code=500, detail=str(e))
+
 @app.get("/api/v1/metrics", tags=["System Performance"])
 def get_performance_metrics():
     """Returns timing and latency performance statistics for the system."""

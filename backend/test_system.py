@@ -54,7 +54,7 @@ def main():
     assert sql_res['success'] is True, "SQL translation failed!"
     
     # 6. Test Multi-Agent Audits
-    print("\n[6/6] Invoking Multi-Agent deliberation audit...")
+    print("\n[6/7] Invoking Multi-Agent deliberation audit...")
     first_client = db.query(Client).first()
     dummy_tx = {
         "amount": 250.0,
@@ -67,11 +67,17 @@ def main():
     print(f"Audited Client: {first_client.name} (FICO: {first_client.credit_score})")
     print(f"Candidate Tx: {dummy_tx['amount']} EUR")
     print(f"Final Decision: {audit_res['decision']}")
-    print("\nAgent Discussion Trace:")
-    for step in audit_res['trace']:
-        print(f"  [{step['agent']} - {step['status']}]")
-        print(f"  Content: {step['content'][:150]}...\n")
-        
+    print(f"G-Eval Evaluation Scores: Faithfulness={audit_res['evaluation']['faithfulness']}, Completeness={audit_res['evaluation']['completeness']}")
+    print(f"Guardrail triggered override: {audit_res['guardrail_override']}")
+    
+    # 7. Test Evaluation Benchmark Suite
+    print("\n[7/7] Executing decision benchmark suite (10 scenarios)...")
+    from app.services.evaluation_engine import evaluation_engine
+    bench_results = evaluation_engine.execute_benchmark(db)
+    print(f"Benchmark completed successfully! Accuracy: {bench_results['accuracy']*100:.1f}%, Override Rate: {bench_results['override_rate']*100:.1f}%")
+    assert "results" in bench_results, "Benchmark results missing!"
+    assert len(bench_results["results"]) == 10, "Benchmark did not run all 10 cases!"
+    
     db.close()
     print("=== ALL INTEGRATION TESTS PASSED SUCCESSFULLY ===")
 

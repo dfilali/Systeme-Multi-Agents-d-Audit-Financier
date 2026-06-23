@@ -115,20 +115,51 @@ class MultiAgentSystem:
             compliance_report=compliance_res["report"]
         )
         
+        # 3. Apply safety guardrails and G-Eval evaluation (Lazy import to avoid circular dependency)
+        from backend.app.services.evaluation_engine import evaluation_engine
+        
+        final_verdict_post_guardrail, override_explanation = evaluation_engine.apply_guardrails(
+            client_data=client_data,
+            risk_data=risk_data,
+            tx_data=tx_data,
+            ml_fraud_prob=fraud_prob,
+            proposed_verdict=final_verdict
+        )
+        
+        # If guardrails triggered an override, append it to the DecisionAgent report content
+        if override_explanation:
+            decision_report += f"\n\n---\n⚠️ **{override_explanation}**"
+            final_verdict = final_verdict_post_guardrail
+            
         agent_trace.append({
             "agent": "DecisionAgent",
             "role": "Comité de Crédit / Décision",
             "status": "Synthèse et délibération finale",
             "content": decision_report,
-            "metrics": {"decision": final_verdict}
+            "metrics": {
+                "decision": final_verdict,
+                "guardrail_override": bool(override_explanation)
+            }
         })
+        
+        # Calculate decision evaluation metrics (G-Eval)
+        eval_scores = evaluation_engine.evaluate_decision_g_eval(
+            client_data=client_data,
+            risk_data=risk_data,
+            tx_data=tx_data,
+            agent_trace=agent_trace[:-1], # pass traces of specialists
+            final_decision=final_verdict
+        )
         
         return {
             "client_id": client_id,
             "transaction": tx_data,
             "decision": final_verdict,
             "timestamp": datetime.utcnow().isoformat(),
-            "trace": agent_trace
+            "trace": agent_trace,
+            "evaluation": eval_scores,
+            "guardrail_override": bool(override_explanation),
+            "override_reason": override_explanation
         }
 
     def _run_fraud_agent(self, client_data: Dict[str, Any], tx_data: Dict[str, Any], fraud_prob: float, avg_amount: float, home_city: str) -> str:
