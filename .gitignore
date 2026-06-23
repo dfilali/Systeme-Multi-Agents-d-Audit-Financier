@@ -1,0 +1,25 @@
+# Environments
+.venv/
+env/
+venv/
+ENV/
+
+# Python cache
+__pycache__/
+*.py[cod]
+*$py.class
+
+# Data and databases
+data/
+*.db
+
+# Credentials
+.env
+
+# Logs and temp
+logs/
+*.log
+
+# System files
+.DS_Store
+Thumbs.db

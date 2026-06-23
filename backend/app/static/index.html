@@ -1,0 +1,411 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI Decision Intelligence - Dashboard</title>
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <!-- FontAwesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <!-- CSS -->
+    <link rel="stylesheet" href="/static/css/style.css">
+</head>
+<body>
+    <!-- Background elements for visual premium styling -->
+    <div class="background-glow bg-glow-1"></div>
+    <div class="background-glow bg-glow-2"></div>
+    <div class="background-glow bg-glow-3"></div>
+
+    <div class="app-container">
+        <!-- Sidebar Navigation -->
+        <aside class="sidebar">
+            <div class="sidebar-logo">
+                <i class="fa-solid fa-shield-halved logo-icon"></i>
+                <div class="logo-text">
+                    <h1>Antigravity</h1>
+                    <span>Decision Engine</span>
+                </div>
+            </div>
+            <nav class="sidebar-nav">
+                <a href="#dashboard" class="nav-item active" onclick="switchTab('dashboard')">
+                    <i class="fa-solid fa-chart-line"></i> Dashboard
+                </a>
+                <a href="#inspection" class="nav-item" onclick="switchTab('inspection')">
+                    <i class="fa-solid fa-user-shield"></i> Bureau d'Audit
+                </a>
+                <a href="#sql-agent" class="nav-item" onclick="switchTab('sql-agent')">
+                    <i class="fa-solid fa-terminal"></i> Assistant SQL
+                </a>
+                <a href="#rag-explorer" class="nav-item" onclick="switchTab('rag-explorer')">
+                    <i class="fa-solid fa-file-invoice-dollar"></i> Directives RAG
+                </a>
+                <a href="#monitoring" class="nav-item" onclick="switchTab('monitoring')">
+                    <i class="fa-solid fa-gauge-high"></i> Performance
+                </a>
+            </nav>
+            <div class="sidebar-footer">
+                <div class="status-badge online">
+                    <span class="status-dot"></span>
+                    <span class="status-label">Serveur Actif</span>
+                </div>
+            </div>
+        </aside>
+
+        <!-- Main Content Area -->
+        <main class="main-content">
+            <!-- Header -->
+            <header class="content-header">
+                <div class="header-title">
+                    <h2 id="page-title">Tableau de Bord Risques & Fraude</h2>
+                    <p id="page-subtitle">Visualisation en temps réel des transactions et profils financiers</p>
+                </div>
+                <div class="header-actions">
+                    <button class="btn btn-secondary" onclick="trainMLModel()">
+                        <i class="fa-solid fa-brain"></i> Entraîner le ML
+                    </button>
+                    <div id="connection-indicator" class="provider-badge">
+                        <i class="fa-solid fa-robot"></i> LLM: <span id="llm-provider-label">Chargement...</span>
+                    </div>
+                </div>
+            </header>
+
+            <!-- Tab: Dashboard -->
+            <div id="tab-dashboard" class="tab-pane active">
+                <div class="stats-grid">
+                    <div class="stat-card">
+                        <div class="stat-icon bg-blue"><i class="fa-solid fa-users"></i></div>
+                        <div class="stat-data">
+                            <h3>Total Clients</h3>
+                            <div class="value" id="stat-total-clients">-</div>
+                            <span class="trend positive"><i class="fa-solid fa-arrow-trend-up"></i> Actifs</span>
+                        </div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-icon bg-purple"><i class="fa-solid fa-credit-card"></i></div>
+                        <div class="stat-data">
+                            <h3>Valeur Moyenne Transactions</h3>
+                            <div class="value" id="stat-avg-transaction">-</div>
+                            <span class="trend"><i class="fa-solid fa-euro-sign"></i> Panier moyen</span>
+                        </div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-icon bg-orange"><i class="fa-solid fa-triangle-exclamation"></i></div>
+                        <div class="stat-data">
+                            <h3>Alertes Risque Élevé</h3>
+                            <div class="value" id="stat-high-risk-count">-</div>
+                            <span class="trend warning">Profils High</span>
+                        </div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-icon bg-red"><i class="fa-solid fa-ban"></i></div>
+                        <div class="stat-data">
+                            <h3>Fraudes Bloquées</h3>
+                            <div class="value" id="stat-fraud-rate">-</div>
+                            <span class="trend negative" id="stat-fraud-percentage">- % du volume</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="dashboard-grid">
+                    <!-- Clients List Panel -->
+                    <div class="panel glass clients-panel">
+                        <div class="panel-header">
+                            <h3>Portefeuille Clients</h3>
+                            <div class="search-box">
+                                <i class="fa-solid fa-magnifying-glass"></i>
+                                <input type="text" id="client-search" placeholder="Rechercher un client..." oninput="fetchClients()">
+                            </div>
+                        </div>
+                        <div class="table-container">
+                            <table class="data-table">
+                                <thead>
+                                    <tr>
+                                        <th>ID</th>
+                                        <th>Nom</th>
+                                        <th>Revenu Annuel</th>
+                                        <th>Score FICO</th>
+                                        <th>Niveau Risque</th>
+                                        <th>Actions</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="clients-table-body">
+                                    <tr>
+                                        <td colspan="6" class="text-center">Chargement des données...</td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+
+                    <!-- Visual Charts Panel -->
+                    <div class="panel glass charts-panel">
+                        <div class="panel-header">
+                            <h3>Distribution du Risque & Activité</h3>
+                        </div>
+                        <div class="chart-wrapper">
+                            <canvas id="riskDistributionChart"></canvas>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Tab: Inspection (Multi-Agent Audit) -->
+            <div id="tab-inspection" class="tab-pane">
+                <div class="inspection-grid">
+                    <!-- Left Column: Input Form and Client Detail -->
+                    <div class="panel glass client-audit-details">
+                        <div class="panel-header">
+                            <h3>Dossier Client & Transaction</h3>
+                        </div>
+                        
+                        <div class="client-selector-widget">
+                            <label for="audit-client-id">Client sélectionné :</label>
+                            <div class="selector-row">
+                                <select id="audit-client-select" class="form-input" onchange="loadAuditClientDetails()">
+                                    <!-- Populated dynamically -->
+                                </select>
+                            </div>
+                        </div>
+
+                        <div id="audit-client-card" class="audit-client-card">
+                            <div class="avatar-row">
+                                <div class="avatar"><i class="fa-solid fa-user-tie"></i></div>
+                                <div class="name-details">
+                                    <h4 id="audit-card-name">Sélectionnez un client</h4>
+                                    <span id="audit-card-email">-</span>
+                                </div>
+                            </div>
+                            <div class="metrics-mini-grid">
+                                <div class="metric-mini">
+                                    <span>Revenu Annuel</span>
+                                    <strong id="audit-card-income">-</strong>
+                                </div>
+                                <div class="metric-mini">
+                                    <span>Score FICO</span>
+                                    <strong id="audit-card-score">-</strong>
+                                </div>
+                                <div class="metric-mini">
+                                    <span>Dette/Revenu</span>
+                                    <strong id="audit-card-dti">-</strong>
+                                </div>
+                                <div class="metric-mini">
+                                    <span>Retards</span>
+                                    <strong id="audit-card-missed">-</strong>
+                                </div>
+                            </div>
+                        </div>
+
+                        <form id="audit-form" class="audit-form" onsubmit="triggerAgentAudit(event)">
+                            <h3>Détails de la Nouvelle Transaction</h3>
+                            <div class="form-group">
+                                <label for="tx-amount">Montant (€)</label>
+                                <input type="number" id="tx-amount" class="form-input" value="150" required min="1">
+                            </div>
+                            <div class="form-group">
+                                <label for="tx-merchant">Commerçant</label>
+                                <input type="text" id="tx-merchant" class="form-input" value="Amazon" required>
+                            </div>
+                            <div class="form-group">
+                                <label for="tx-category">Catégorie</label>
+                                <select id="tx-category" class="form-input">
+                                    <option value="shopping">Shopping / En Ligne</option>
+                                    <option value="alimentation">Alimentation</option>
+                                    <option value="restaurants">Restaurants / Restauration</option>
+                                    <option value="divertissement">Divertissement / Jeux</option>
+                                    <option value="transport">Transport / SNCF</option>
+                                    <option value="sante">Santé / Pharmacie</option>
+                                    <option value="services">Services / Abonnements</option>
+                                </select>
+                            </div>
+                            <div class="form-group">
+                                <label for="tx-location">Localisation / Ville</label>
+                                <input type="text" id="tx-location" class="form-input" placeholder="Par défaut (Ville habituelle)">
+                            </div>
+                            
+                            <button type="submit" class="btn btn-primary btn-block">
+                                <i class="fa-solid fa-play"></i> Lancer l'Audit Multi-Agent
+                            </button>
+                        </form>
+                    </div>
+
+                    <!-- Right Column: Agent Execution Trace & Verdict -->
+                    <div class="panel glass agent-trace-panel">
+                        <div class="panel-header">
+                            <h3>Boucle de Raisonnement Multi-Agent</h3>
+                            <span class="badge" id="audit-status-badge">En attente</span>
+                        </div>
+
+                        <!-- Live agent trace container -->
+                        <div class="trace-timeline" id="agent-trace-timeline">
+                            <div class="timeline-placeholder">
+                                <i class="fa-solid fa-network-wired"></i>
+                                <p>Remplissez le formulaire à gauche et lancez l'audit pour voir la délibération des agents IA en temps réel.</p>
+                            </div>
+                        </div>
+
+                        <!-- Verdict Card -->
+                        <div id="verdict-card" class="verdict-card hidden">
+                            <div class="verdict-header">
+                                <div class="verdict-icon"><i class="fa-solid fa-circle-check"></i></div>
+                                <div>
+                                    <h3>Décision du Comité</h3>
+                                    <span id="verdict-value">-</span>
+                                </div>
+                            </div>
+                            <p id="verdict-timestamp" class="timestamp"></p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Tab: Text-to-SQL Agent -->
+            <div id="tab-sql-agent" class="tab-pane">
+                <div class="sql-agent-container">
+                    <div class="panel glass sql-console">
+                        <div class="panel-header">
+                            <h3>Console Analytique Text-to-SQL</h3>
+                        </div>
+                        <div class="console-body">
+                            <div class="suggested-queries">
+                                <span>Questions suggérées :</span>
+                                <div class="tags">
+                                    <button class="tag-btn" onclick="setSQLInput('Quel est le revenu moyen des clients ?')">Revenu Moyen</button>
+                                    <button class="tag-btn" onclick="setSQLInput('Combien de clients ont un score FICO de moins de 600 ?')">Scores Faibles</button>
+                                    <button class="tag-btn" onclick="setSQLInput('Afficher la répartition des transactions par catégorie')">Transactions/Catégorie</button>
+                                    <button class="tag-btn" onclick="setSQLInput('Combien de transactions sont marquées comme fraude en base ?')">Total Fraudes</button>
+                                </div>
+                            </div>
+                            
+                            <div class="sql-input-box">
+                                <textarea id="sql-question" placeholder="Posez une question en langage naturel sur la base de données... (ex: 'Quel est le revenu moyen des clients ?')"></textarea>
+                                <button class="btn btn-primary" onclick="runSQLAgent()">
+                                    <i class="fa-solid fa-paper-plane"></i> Interroger
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- SQL Results Card -->
+                    <div id="sql-results-panel" class="panel glass sql-results hidden">
+                        <div class="panel-header">
+                            <h3>Résultats de l'Interrogation</h3>
+                        </div>
+                        <div class="sql-result-body">
+                            <div class="sql-code-block">
+                                <div class="code-header">
+                                    <span>SQLITE QUERY</span>
+                                    <button class="copy-btn" onclick="copySQLCode()"><i class="fa-solid fa-copy"></i> Copier</button>
+                                </div>
+                                <pre><code id="generated-sql-code">SELECT * FROM clients;</code></pre>
+                            </div>
+
+                            <div class="explanation-box">
+                                <h4>Explication Synthétique</h4>
+                                <p id="sql-explanation-text">Analyse en cours...</p>
+                            </div>
+
+                            <div class="table-container sql-result-table-wrapper">
+                                <table class="data-table" id="sql-data-table">
+                                    <thead id="sql-table-head">
+                                        <!-- Column Headers -->
+                                    </thead>
+                                    <tbody id="sql-table-body">
+                                        <!-- Data Rows -->
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Tab: RAG Explorer -->
+            <div id="tab-rag-explorer" class="tab-pane">
+                <div class="rag-container">
+                    <div class="panel glass rag-search-panel">
+                        <div class="panel-header">
+                            <h3>Recherche Sémantique dans les Directives Financières</h3>
+                        </div>
+                        <div class="rag-search-box">
+                            <input type="text" id="rag-query" placeholder="Saisissez un mot-clé ou une question (ex: 'règles anti-blanchiment' ou 'plafond dette/revenu')..." onkeypress="handleRAGKeyPress(event)">
+                            <button class="btn btn-primary" onclick="searchRAG()">
+                                <i class="fa-solid fa-search"></i> Rechercher
+                            </button>
+                        </div>
+                    </div>
+
+                    <div id="rag-results-panel" class="rag-results-grid">
+                        <!-- Retrieved documents populate here -->
+                    </div>
+                </div>
+            </div>
+
+            <!-- Tab: Monitoring & Performance -->
+            <div id="tab-monitoring" class="tab-pane">
+                <div class="monitoring-grid">
+                    <!-- Left: Performance Metrics Table -->
+                    <div class="panel glass performance-table-panel">
+                        <div class="panel-header">
+                            <h3>Temps de Réponse & Latences Services</h3>
+                            <button class="btn btn-icon" onclick="fetchMetrics()"><i class="fa-solid fa-rotate"></i></button>
+                        </div>
+                        <div class="table-container">
+                            <table class="data-table">
+                                <thead>
+                                    <tr>
+                                        <th>Opération / Service</th>
+                                        <th>Appels</th>
+                                        <th>Latence Moyenne</th>
+                                        <th>Min (ms)</th>
+                                        <th>Max (ms)</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="metrics-table-body">
+                                    <tr>
+                                        <td colspan="5" class="text-center">Chargement des métriques...</td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+
+                    <!-- Right: Endpoint Performance Panel -->
+                    <div class="panel glass performance-charts-panel">
+                        <div class="panel-header">
+                            <h3>Indicateurs de Performance Globaux</h3>
+                        </div>
+                        <div class="performance-stats-grid">
+                            <div class="perf-metric-card">
+                                <span>Vitesse Inférence ML</span>
+                                <strong id="perf-ml-speed">0.0 ms</strong>
+                                <span class="subtext">Random Forest local</span>
+                            </div>
+                            <div class="perf-metric-card">
+                                <span>Vitesse Recherche RAG</span>
+                                <strong id="perf-rag-speed">0.0 ms</strong>
+                                <span class="subtext">Similarité Cosinus indexée</span>
+                            </div>
+                            <div class="perf-metric-card">
+                                <span>Vitesse SQL Agent</span>
+                                <strong id="perf-sql-speed">0.0 ms</strong>
+                                <span class="subtext">Text-to-SQL + Exécution</span>
+                            </div>
+                            <div class="perf-metric-card">
+                                <span>Orchestration Multi-Agent</span>
+                                <strong id="perf-agent-speed">0.0 ms</strong>
+                                <span class="subtext">Cycle de délibération complet</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <!-- Script JavaScript -->
+    <script src="/static/js/app.js"></script>
+</body>
+</html>
